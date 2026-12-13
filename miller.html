@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة المطحنة - لوحة المدير (السحابية)</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary-color: #4a6b2a;
+    --blue-color: #1e3a8a;
+    --bg-color: #f0f4f8;
+    --card-bg: #ffffff;
+    --border-color: #e1e8ed;
+    --danger-color: #d9534f;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: 'Cairo', sans-serif; background: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 100%); margin: 0; padding: 20px; color: #333; min-height: 100vh; }
+  .container { max-width: 1200px; margin: auto; background: var(--card-bg); padding: 30px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); min-height: 80vh; }
+  
+  /* شاشة الترحيب */
+  #welcomeScreen { text-align: center; padding: 40px 20px; }
+  .logo-placeholder { font-size: 60px; margin-bottom: 10px; }
+  #welcomeScreen h1 { color: var(--primary-color); font-size: 32px; margin-bottom: 10px; }
+  #welcomeScreen p { color: #666; font-size: 18px; margin-bottom: 30px; }
+  
+  .status-badge { display: inline-block; padding: 5px 15px; border-radius: 20px; font-size: 14px; font-weight: bold; margin-bottom: 20px; background: #e2e8f0; color: #555; }
+  .status-online { background: #dcfce7; color: #166534; }
+  .status-offline { background: #fee2e2; color: #991b1b; }
+
+  /* شريط البحث والإضافة */
+  .top-actions { display: flex; gap: 15px; justify-content: center; align-items: center; max-width: 900px; margin: 0 auto 30px; flex-wrap: wrap; }
+  .search-box { flex: 2; min-width: 300px; padding: 15px 20px; font-size: 18px; font-family: 'Cairo'; border: 2px solid var(--primary-color); border-radius: 30px; text-align: center; outline: none; transition: 0.3s; }
+  .search-box:focus { box-shadow: 0 0 15px rgba(74, 107, 42, 0.3); }
+  .main-action-btn { flex: 1; padding: 15px 20px; font-size: 18px; font-weight: bold; font-family: 'Cairo'; color: white; border: none; border-radius: 30px; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.1); text-align: center; text-decoration: none; display: inline-block;}
+  .btn-blue { background: var(--blue-color); }
+  .btn-blue:hover { background: #152c6b; transform: translateY(-2px); }
+  .btn-green { background: var(--primary-color); }
+  .btn-green:hover { background: #3a5520; transform: translateY(-2px); }
+
+  /* شاشات فرعية */
+  #clientScreen, #addClientScreen, #clientsListScreen { display: none; }
+  .back-btn { background: #e2e8f0; color: #333; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-family: 'Cairo'; font-weight: bold; margin-bottom: 20px; display: inline-flex; align-items: center; gap: 10px; font-size: 16px; transition: 0.2s; }
+  .back-btn:hover { background: #cbd5e1; }
+
+  .client-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border-color); padding-bottom: 15px; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; }
+  .client-header h2 { margin: 0; color: var(--primary-color); font-size: 28px; }
+  .client-info { font-size: 16px; color: #555; font-weight: bold; background: #eef4e4; padding: 10px 20px; border-radius: 8px; }
+  
+  .add-order-btn { padding: 12px 20px; font-size: 16px; font-weight: bold; font-family: 'Cairo'; background: var(--primary-color); color: white; border: none; border-radius: 8px; cursor: pointer; transition: 0.3s; }
+  .add-order-btn:hover { background: #3a5520; }
+
+  /* نماذج الإدخال */
+  .form-card { background: #f9fbf5; padding: 25px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 20px; }
+  .form-card h3 { margin-top: 0; color: var(--primary-color); border-bottom: 1px solid #ccc; padding-bottom: 10px; margin-bottom: 20px; }
+  .form-row { display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; }
+  .form-group { flex: 1; min-width: 200px; }
+  .form-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; color: #555; }
+  .form-group input, .form-group select { width: 100%; padding: 12px; font-size: 16px; font-family: 'Cairo'; border: 2px solid #ccc; border-radius: 8px; transition: 0.3s; }
+  .form-group input:focus, .form-group select:focus { border-color: var(--primary-color); outline: none; }
+  
+  .save-btn { background: var(--blue-color); color: white; border: none; padding: 15px 30px; font-size: 18px; font-weight: bold; border-radius: 8px; cursor: pointer; font-family: 'Cairo'; transition: 0.3s; width: 100%; margin-top: 10px; }
+  .save-btn:hover { background: #152c6b; }
+
+  /* الجدول */
+  .table-container { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border-color); }
+  table { width: 100%; border-collapse: collapse; font-family: 'Cairo'; font-size: 15px; }
+  th, td { padding: 15px 10px; text-align: center; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+  th { background: var(--primary-color); color: #fff; font-weight: 600; position: sticky; top: 0; }
+  tr:nth-child(even) { background-color: #f8fafc; }
+  tr:hover { background-color: #f1f5f9; }
+  
+  .total-row td { background: #eef4e4; font-weight: bold; color: var(--primary-color); font-size: 18px; border-top: 2px solid var(--primary-color);}
+
+  /* قائمة نتائج البحث */
+  .search-result-item { background: #fff; border: 1px solid #ccc; padding: 15px; margin-bottom: 10px; border-radius: 8px; cursor: pointer; transition: 0.2s; box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; }
+  .search-result-item:hover { background: #f0f4f8; border-color: var(--primary-color); transform: translateX(-5px); }
+
+  .action-btn { background: #5bc0de; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; margin: 0 2px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  
+  <!-- ========================================== -->
+  <!-- 1. شاشة الترحيب والبحث -->
+  <!-- ========================================== -->
+  <div id="welcomeScreen">
+    <div class="logo-placeholder">🫒</div>
+    <h1>نظام إدارة المطحنة</h1>
+    <div id="cloudStatus" class="status-badge">جاري الاتصال بالسحابة...</div>
+    <p>مرحباً بك في لوحة التحكم. ابحث عن الزبون أو تصفح القائمة.</p>
+    
+    <div class="top-actions">
+      <input type="text" id="searchInput" class="search-box" placeholder="🔍 اكتب اسم الزبون للبحث..." onkeyup="searchClient()">
+      <button class="main-action-btn btn-blue" onclick="showAddClientScreen()">➕ زبون جديد</button>
+      <button class="main-action-btn btn-green" onclick="showClientsList()">👥 قائمة الزبائن</button>
+    </div>
+    
+    <div id="searchResults" style="width: 80%; margin: 0 auto; text-align: right;"></div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 2. شاشة قائمة الزبائن -->
+  <!-- ========================================== -->
+  <div id="clientsListScreen">
+    <button class="back-btn" onclick="goBackToMain()">⬅ العودة للرئيسية</button>
+    <h2 style="color: var(--primary-color); margin-bottom: 20px;">قائمة الزبائن المسجلين</h2>
+    <div id="allClientsList"></div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 3. شاشة إضافة زبون جديد -->
+  <!-- ========================================== -->
+  <div id="addClientScreen">
+    <button class="back-btn" onclick="goBackToMain()">⬅ العودة</button>
+    <div class="form-card">
+      <h3>إضافة زبون جديد</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>الاسم واللقب</label>
+          <input type="text" id="newClientName" placeholder="اسم الزبون الكامل">
+        </div>
+        <div class="form-group">
+          <label>هوية الزبون</label>
+          <select id="newClientType">
+            <option value="عادي">عادي</option>
+            <option value="تاجر">تاجر</option>
+          </select>
+        </div>
+      </div>
+      <button class="save-btn" onclick="saveNewClient()">حفظ الزبون الجديد</button>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 4. شاشة عرض بطاقة الزبون (Fiche Client) -->
+  <!-- ========================================== -->
+  <div id="clientScreen">
+    <button class="back-btn" onclick="goBackToMain()">⬅ العودة</button>
+    
+    <div class="client-header">
+      <div>
+        <h2 id="displayClientName">اسم الزبون</h2>
+        <span class="client-info" style="display:inline-block; margin-top:10px;">الهوية: <span id="displayClientType">عادي</span></span>
+      </div>
+      <button class="add-order-btn" onclick="showAddOrderForm()">➕ إضافة طلب جديد</button>
+    </div>
+
+    <!-- نموذج إضافة طلب جديد -->
+    <div id="addOrderForm" class="form-card" style="display: none;">
+      <h3>إضافة طلب جديد</h3>
+      <div class="form-row">
+        <div class="form-group"><label>تاريخ الطلب</label><input type="date" id="orderDate"></div>
+        <div class="form-group"><label>عدد اللترات</label><input type="number" id="orderLiters" step="0.1" oninput="calcOrderTotal()"></div>
+        <div class="form-group"><label>نوعية البضاعة</label><input type="text" id="orderProduct" placeholder="زيت زيتون..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>سعر الوحدة</label><input type="number" id="orderPrice" step="0.1" oninput="calcOrderTotal()"></div>
+        <div class="form-group"><label>المجموع</label><input type="number" id="orderTotal" readonly style="background:#e2e8f0; font-weight:bold;"></div>
+      </div>
+      <button class="save-btn" onclick="saveNewOrder()" style="background: var(--primary-color);">حفظ الطلب في السحابة</button>
+    </div>
+
+    <!-- جدول الطلبات -->
+    <div class="table-container">
+      <table id="clientTable">
+        <thead>
+          <tr>
+            <th>تاريخ الطلب</th>
+            <th>عدد اللترات</th>
+            <th>نوعية البضاعة</th>
+            <th>سعر الوحدة</th>
+            <th>تاريخ السحب</th>
+            <th>المجموع</th>
+            <th>المبلغ الإجمالي (تراكمي)</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="clientTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- استدعاء مكتبات Firebase -->
+<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore-compat.js"></script>
+
+<script>
+  // إعدادات Firebase الخاصة بك
+  const firebaseConfig = {
+    apiKey: "AIzaSyBXF4QZjKj_tnUyjnv4N30geXUZ7dIQCC8",
+    authDomain: "zayt-ce790.firebaseapp.com",
+    projectId: "zayt-ce790",
+    storageBucket: "zayt-ce790.firebasestorage.app",
+    messagingSenderId: "846732470241",
+    appId: "1:846732470241:web:07ec1b2e3ca4b7309754a0"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  let allClients = []; // مصفوفة لحفظ الزبائن القادمين من السحابة
+  let currentClient = null;
+  let currentOrders = []; // طلبات الزبون الحالي
+
+  // ==========================================
+  // الاتصال بالسحابة وسحب الزبائن
+  // ==========================================
+  window.onload = function() {
+    db.collection("clients").orderBy("createdAt", "desc").onSnapshot((snapshot) => {
+      allClients = [];
+      snapshot.forEach(doc => {
+        let data = doc.data();
+        data.id = doc.id;
+        allClients.push(data);
+      });
+      
+      // تحديث حالة الاتصال
+      const statusDiv = document.getElementById('cloudStatus');
+      statusDiv.innerText = "🟢 متصل بالسحابة - التحديثات لحظية";
+      statusDiv.className = "status-badge status-online";
+
+      // تحديث القائمة إذا كنا في شاشة القائمة
+      if (document.getElementById('clientsListScreen').style.display === 'block') {
+        renderClientsList();
+      }
+    }, (error) => {
+      document.getElementById('cloudStatus').innerText = "🔴 فشل الاتصال بالسحابة";
+      document.getElementById('cloudStatus').className = "status-badge status-offline";
+    });
+  };
+
+  // ==========================================
+  // دوال التنقل
+  // ==========================================
+  function goBackToMain() {
+    document.getElementById('clientScreen').style.display = 'none';
+    document.getElementById('addClientScreen').style.display = 'none';
+    document.getElementById('clientsListScreen').style.display = 'none';
+    document.getElementById('welcomeScreen').style.display = 'block';
+    document.getElementById('searchInput').value = '';
+    document.getElementById('searchResults').innerHTML = '';
+  }
+
+  function showAddClientScreen() {
+    document.getElementById('welcomeScreen').style.display = 'none';
+    document.getElementById('addClientScreen').style.display = 'block';
+  }
+
+  // ==========================================
+  // دوال إدارة الزبائن (السحابة)
+  // ==========================================
+  function showClientsList() {
+    document.getElementById('welcomeScreen').style.display = 'none';
+    document.getElementById('clientsListScreen').style.display = 'block';
+    renderClientsList();
+  }
+
+  function renderClientsList() {
+    const listContainer = document.getElementById('allClientsList');
+    listContainer.innerHTML = '';
+
+    if (allClients.length === 0) {
+      listContainer.innerHTML = '<p style="text-align:center;">لا يوجد زبائن مسجلون حالياً.</p>';
+      return;
+    }
+
+    allClients.forEach(client => {
+      const div = document.createElement('div');
+      div.className = 'search-result-item';
+      
+      // ملاحظة: المجموع التراكمي سيُحسب عند فتح الزبون، هنا نعرض عدد طلباته فقط
+      div.innerHTML = `
+        <div>
+          <strong style="color: var(--primary-color); font-size: 18px;">${client.clientName}</strong> 
+          <span style="color: #666; margin-right: 15px;">| الهوية: ${client.clientType}</span>
+        </div>
+        <div style="color: var(--blue-color); font-weight: bold;">
+          عرض البطاقة ➔
+        </div>
+      `;
+      div.onclick = () => openClientFiche(client);
+      listContainer.appendChild(div);
+    });
+  }
+
+  function searchClient() {
+    const input = document.getElementById('searchInput').value.toLowerCase();
+    const resultsDiv = document.getElementById('searchResults');
+    resultsDiv.innerHTML = '';
+
+    if (input.length === 0) return;
+
+    const filtered = allClients.filter(c => c.clientName.toLowerCase().includes(input));
+
+    if (filtered.length === 0) {
+      resultsDiv.innerHTML = '<p style="color:#d9534f; text-align:center; font-weight:bold;">لا يوجد زبون بهذا الاسم.</p>';
+      return;
+    }
+
+    filtered.forEach(client => {
+      const div = document.createElement('div');
+      div.className = 'search-result-item';
+      div.innerHTML = `
+        <div>
+          <strong style="color: var(--primary-color); font-size: 18px;">${client.clientName}</strong> 
+          <span style="color: #666; margin-right: 15px;">| الهوية: ${client.clientType}</span>
+        </div>
+        <div style="color: var(--blue-color); font-weight: bold;">
+          عرض البطاقة ➔
+        </div>
+      `;
+      div.onclick = () => openClientFiche(client);
+      resultsDiv.appendChild(div);
+    });
+  }
+
+  function saveNewClient() {
+    const name = document.getElementById('newClientName').value;
+    const type = document.getElementById('newClientType').value;
+    
+    if (!name) { alert("الرجاء إدخال اسم الزبون"); return; }
+
+    db.collection("clients").add({
+      clientName: name,
+      clientType: type,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).then(() => {
+      alert("تمت إضافة الزبون بنجاح إلى السحابة!");
+      document.getElementById('newClientName').value = '';
+      showClientsList();
+    }).catch((error) => {
+      alert("فشل الحفظ: " + error.message);
+    });
+  }
+
+  // ==========================================
+  // دوال عرض بطاقة الزبون والطلبات
+  // ==========================================
+  function openClientFiche(client) {
+    currentClient = client;
+    document.getElementById('welcomeScreen').style.display = 'none';
+    document.getElementById('clientsListScreen').style.display = 'none';
+    document.getElementById('clientScreen').style.display = 'block';
+    document.getElementById('addOrderForm').style.display = 'none';
+
+    document.getElementById('displayClientName').innerText = client.clientName;
+    document.getElementById('displayClientType').innerText = client.clientType;
+
+    // سحب طلبات هذا الزبون من السحابة
+    db.collection("clients").doc(client.id).collection("orders").orderBy("createdAt", "asc").onSnapshot((snapshot) => {
+      currentOrders = [];
+      snapshot.forEach(doc => {
+        let data = doc.data();
+        data.id = doc.id;
+        currentOrders.push(data);
+      });
+      renderClientTable();
+    });
+  }
+
+  function renderClientTable() {
+    const tbody = document.getElementById('clientTableBody');
+    tbody.innerHTML = '';
+
+    let realGrandTotal = 0;
+    let runningTotal = 0;
+
+    if (currentOrders.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8">لا توجد طلبات لهذا الزبون بعد.</td></tr>';
+      return;
+    }
+
+    currentOrders.forEach((order) => {
+      const tr = document.createElement('tr');
+      
+      const pickupHtml = order.pickupDate 
+        ? order.pickupDate 
+        : `<button class="action-btn" onclick="setPickupDate('${order.id}')" style="background:#f0ad4e;">تحديد السحب</button>`;
+
+      // حساب المجموع التراكمي هنا
+      runningTotal += order.total;
+
+      tr.innerHTML = `
+        <td>${order.date}</td>
+        <td>${order.liters} لتر</td>
+        <td>${order.productType}</td>
+        <td>${order.unitPrice} دج</td>
+        <td>${pickupHtml}</td>
+        <td style="font-weight:bold; color:var(--blue-color);">${order.total} دج</td>
+        <td style="font-weight:bold; color:var(--danger-color); font-size: 18px;">${runningTotal} دج</td>
+        <td><button class="action-btn" style="background:#d9534f;" onclick="deleteOrder('${order.id}')">حذف</button></td>
+      `;
+      tbody.appendChild(tr);
+      realGrandTotal += order.total; 
+    });
+
+    const trTotal = document.createElement('tr');
+    trTotal.className = 'total-row';
+    trTotal.innerHTML = `
+      <td colspan="5" style="text-align: left; padding-left: 20px;">المبلغ الإجمالي الكلي للزبون:</td>
+      <td style="font-size: 20px;">${realGrandTotal} دج</td>
+      <td></td>
+      <td></td>
+    `;
+    tbody.appendChild(trTotal);
+  }
+
+  function setPickupDate(orderId) {
+    const date = prompt("أدخل تاريخ السحب (مثال: 2026-11-05):");
+    if (date) {
+      db.collection("clients").doc(currentClient.id).collection("orders").doc(orderId).update({
+        pickupDate: date
+      }).catch(error => alert("فشل التحديث: " + error.message));
+    }
+  }
+
+  function deleteOrder(orderId) {
+    if(confirm("هل أنت متأكد من حذف هذا الطلب نهائياً من السحابة؟")) {
+      db.collection("clients").doc(currentClient.id).collection("orders").doc(orderId).delete()
+      .then(() => alert("تم الحذف بنجاح"))
+      .catch(error => alert("فشل الحذف: " + error.message));
+    }
+  }
+
+  function showAddOrderForm() {
+    const form = document.getElementById('addOrderForm');
+    form.style.display = form.style.display === 'none' ? 'block' : 'none';
+    if(form.style.display === 'block') {
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('orderDate').value = today;
+    }
+  }
+
+  function calcOrderTotal() {
+    const liters = Number(document.getElementById('orderLiters').value) || 0;
+    const price = Number(document.getElementById('orderPrice').value) || 0;
+    document.getElementById('orderTotal').value = liters * price;
+  }
+
+  function saveNewOrder() {
+    if (!currentClient) return;
+
+    const date = document.getElementById('orderDate').value;
+    const liters = Number(document.getElementById('orderLiters').value);
+    const productType = document.getElementById('orderProduct').value;
+    const unitPrice = Number(document.getElementById('orderPrice').value);
+    const total = liters * unitPrice;
+
+    if (!date || !liters || !unitPrice) { alert("الرجاء تعبئة الحقول الأساسية"); return; }
+
+    // حفظ الطلب في السحابة داخل مجلد الزبون
+    db.collection("clients").doc(currentClient.id).collection("orders").add({
+      date: date,
+      liters: liters,
+      productType: productType,
+      unitPrice: unitPrice,
+      pickupDate: "", 
+      total: total,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }).then(() => {
+      document.getElementById('addOrderForm').style.display = 'none';
+      document.getElementById('orderLiters').value = '';
+      document.getElementById('orderProduct').value = '';
+      document.getElementById('orderPrice').value = '';
+      document.getElementById('orderTotal').value = '';
+      alert("تم حفظ الطلب في السحابة بنجاح!");
+    }).catch(error => alert("فشل حفظ الطلب: " + error.message));
+  }
+</script>
+
+</body>
+</html>
